@@ -1,0 +1,40 @@
+:root {
+  /* 国潮主色 */
+  --color-primary: #C41A1A;
+  --color-primary-light: #E85050;
+  --color-gold: #D4A853;
+  --color-bg: #FFF8F0;
+  --color-card: #FFFFFF;
+  --color-text: #2D2D2D;
+  --color-text-secondary: #666666;
+  --color-border: #F0E6D6;
+
+  /* 五行颜色 */
+  --color-metal: #C0C0C0;
+  --color-wood: #4CAF50;
+  --color-water: #2196F3;
+  --color-fire: #FF5722;
+  --color-earth: #FF9800;
+
+  /* 字体 */
+  --font-title: 'Noto Serif SC', 'SimSun', serif;
+  --font-body: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+
+  /* 间距 */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* 阴影 */
+  --shadow-card: 0 2px 12px rgba(196, 26, 26, 0.08);
+
+  /* 容器 */
+  --max-width: 960px;
+}
