@@ -1,7 +1,7 @@
 <template>
   <div class="score-page container">
     <div class="page-header">
-      <span class="back-btn" @click="$router.back()">← 返回</span>
+      <span class="back-btn" @click="result ? reset() : $router.back()">← 返回</span>
       <h2 class="page-title">姓名测评</h2>
     </div>
 
@@ -23,11 +23,22 @@
           </div>
           <div class="form-group form-group-wide">
             <label>出生日期</label>
+            <div class="calendar-type-switch">
+              <label class="radio-label">
+                <input type="radio" v-model="form.calendarType" value="solar" />
+                <span>新历</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" v-model="form.calendarType" value="lunar" />
+                <span>农历</span>
+              </label>
+            </div>
             <div class="date-selects">
               <CustomSelect v-model="form._year" :options="yearOptions" placeholder="年" />
               <CustomSelect v-model="form._month" :options="monthOptions" placeholder="月" />
               <CustomSelect v-model="form._day" :options="dayOptions" placeholder="日" />
             </div>
+            <p v-if="dateConversion" class="date-conversion">{{ dateConversion }}</p>
           </div>
           <div class="form-group">
             <label>出生时辰</label>
@@ -50,10 +61,15 @@
           <van-popup v-model:show="showGender" position="bottom" round>
             <van-picker :columns="[{text:'男',value:'男'},{text:'女',value:'女'}]" @confirm="({selectedValues})=>{form.gender=selectedValues[0];showGender=false}" @cancel="showGender=false" />
           </van-popup>
+          <van-field :model-value="form.calendarType === 'lunar' ? '农历' : '新历'" is-link readonly label="历法" @click="showCalendarType=true" />
+          <van-popup v-model:show="showCalendarType" position="bottom" round>
+            <van-picker :columns="[{text:'新历',value:'solar'},{text:'农历',value:'lunar'}]" @confirm="({selectedValues})=>{form.calendarType=selectedValues[0];showCalendarType=false}" @cancel="showCalendarType=false" />
+          </van-popup>
           <van-field v-model="form.birthDate" is-link readonly label="出生日期" :placeholder="form.birthDate||'请选择'" @click="showDate=true" />
           <van-popup v-model:show="showDate" position="bottom" round>
             <van-date-picker @confirm="onDateConfirm" @cancel="showDate=false" :min-date="new Date(1940,0,1)" :max-date="new Date()" />
           </van-popup>
+          <van-field v-if="dateConversion" :model-value="dateConversion" label="对应日期" readonly />
           <van-field v-model="form.birthTimeText" is-link readonly label="出生时辰" :placeholder="form.birthTimeText||'请选择'" @click="showTime=true" />
           <van-popup v-model:show="showTime" position="bottom" round>
             <van-picker :columns="timeColumns" @confirm="onTimeConfirm" @cancel="showTime=false" />
@@ -86,7 +102,7 @@
             <ScoreRing :score="dim.score" :size="40" />
           </div>
           <p class="dim-desc">{{ dim.desc }}</p>
-          <div v-if="dim.details && dim.details.length" class="dim-details">
+          <div v-if="dim.details && dim.details.length" class="dim-details" :class="{ 'blurred-content': !paid }">
             <p v-for="(d, i) in dim.details" :key="i" class="dim-detail-item">{{ d }}</p>
           </div>
         </div>
@@ -99,37 +115,39 @@
           <span>谐音评分</span>
           <ScoreRing :score="result.homophone.score" :size="40" />
         </div>
-        <div v-if="result.homophone.positives.length" class="homo-section">
-          <h4 class="homo-good">✅ 正面谐音</h4>
-          <p v-for="(p, i) in result.homophone.positives" :key="'p'+i" class="homo-item">{{ p.desc }}</p>
-        </div>
-        <div v-if="result.homophone.negatives.length" class="homo-section">
-          <h4 class="homo-bad">⚠️ 负面谐音</h4>
-          <p v-for="(n, i) in result.homophone.negatives" :key="'n'+i" class="homo-item">{{ n.desc }}</p>
-        </div>
-        <div v-if="result.homophone.combinations.length" class="homo-section">
-          <h4 class="homo-bad">⚠️ 连读谐音</h4>
-          <p v-for="(c, i) in result.homophone.combinations" :key="'c'+i" class="homo-item">"{{ c.chars }}" → {{ c.meaning }}</p>
-        </div>
-        <div class="homo-suggestions">
-          <h4>💡 建议</h4>
-          <p v-for="(s, i) in result.suggestions" :key="'s'+i" class="suggestion-item">{{ s }}</p>
-        </div>
+        <div :class="{ 'blurred-content': !paid }">
+          <div v-if="homophoneData.positives.length" class="homo-section">
+            <h4 class="homo-good">✅ 正面谐音</h4>
+            <p v-for="(p, i) in homophoneData.positives" :key="'p'+i" class="homo-item">{{ p.desc }}</p>
+          </div>
+          <div v-if="homophoneData.negatives.length" class="homo-section">
+            <h4 class="homo-bad">⚠️ 负面谐音</h4>
+            <p v-for="(n, i) in homophoneData.negatives" :key="'n'+i" class="homo-item">{{ n.desc }}</p>
+          </div>
+          <div v-if="homophoneData.combinations.length" class="homo-section">
+            <h4 class="homo-bad">⚠️ 连读谐音</h4>
+            <p v-for="(c, i) in homophoneData.combinations" :key="'c'+i" class="homo-item">"{{ c.chars }}" → {{ c.meaning }}</p>
+          </div>
+          <div class="homo-suggestions">
+            <h4>💡 建议</h4>
+            <p v-for="(s, i) in homophoneData.suggestions" :key="'s'+i" class="suggestion-item">{{ s }}</p>
+          </div>
 
-        <!-- 同音推荐名字 -->
-        <div v-if="result.homoAlternatives && result.homoAlternatives.length" class="homo-alts">
-          <h4>🔄 同音好名推荐</h4>
-          <p class="homo-alts-desc">读音相同，换字优化五行和五格：</p>
-          <div class="homo-alt-grid">
-            <div v-for="alt in result.homoAlternatives" :key="alt.name" class="homo-alt-item" @click="goDetail(alt)">
-              <div class="homo-alt-top">
-                <span class="homo-alt-name">{{ alt.name }}</span>
-                <ScoreRing :score="alt.score" :size="32" />
-              </div>
-              <p class="homo-alt-pinyin">{{ alt.pinyin }}</p>
-              <p class="homo-alt-reason">{{ alt.reason }}</p>
-              <div class="homo-alt-tags">
-                <van-tag v-for="tag in alt.tags" :key="tag" type="primary" plain size="small">{{ tag }}</van-tag>
+          <!-- 同音推荐名字 -->
+          <div v-if="homophoneData.homoAlternatives && homophoneData.homoAlternatives.length" class="homo-alts">
+            <h4>🔄 同音好名推荐</h4>
+            <p class="homo-alts-desc">读音相同，换字优化五行和五格：</p>
+            <div class="homo-alt-grid">
+              <div v-for="alt in homophoneData.homoAlternatives" :key="alt.name" class="homo-alt-item" @click="paid && goDetail(alt)">
+                <div class="homo-alt-top">
+                  <span class="homo-alt-name">{{ alt.name }}</span>
+                  <ScoreRing :score="alt.score" :size="32" />
+                </div>
+                <p class="homo-alt-pinyin">{{ alt.pinyin }}</p>
+                <p class="homo-alt-reason">{{ alt.reason }}</p>
+                <div class="homo-alt-tags">
+                  <van-tag v-for="tag in alt.tags" :key="tag" type="primary" plain size="small">{{ tag }}</van-tag>
+                </div>
               </div>
             </div>
           </div>
@@ -137,11 +155,11 @@
       </div>
 
       <!-- 改名建议 -->
-      <div v-if="result.alternatives.length" class="alternatives-card card">
+      <div v-if="alternativesData.length" class="alternatives-card card">
         <h3><span class="dim-icon">✨</span> 优化建议名</h3>
         <p class="alt-desc">基于当前姓名的五行和谐音分析，推荐以下替代名字：</p>
-        <div class="alt-grid">
-          <div v-for="alt in result.alternatives" :key="alt.name" class="alt-item" @click="goDetail(alt)">
+        <div class="alt-grid" :class="{ 'blurred-content': !paid }">
+          <div v-for="alt in alternativesData" :key="alt.name" class="alt-item" @click="paid && goDetail(alt)">
             <span class="alt-name">{{ alt.name }}</span>
             <ScoreRing :score="alt.score" :size="32" />
             <div class="alt-tags">
@@ -151,17 +169,32 @@
         </div>
       </div>
 
+      <!-- 免费用户解锁引导 -->
+      <div v-if="!paid" class="unlock-banner card" @click="showQuotaModal = true">
+        <div class="unlock-banner-icon">🔓</div>
+        <div class="unlock-banner-text">
+          <h3>解锁完整分析报告</h3>
+          <p>输入兑换码查看详细五行、谐音、改名建议等内容</p>
+        </div>
+        <span class="unlock-banner-arrow">›</span>
+      </div>
+
       <div class="form-actions">
         <button class="submit-btn" @click="reset">重新测评</button>
       </div>
 
-      <div class="tip-section" @click="showTip = true">
-        <p>觉得好用？请作者喝杯茶 🍵</p>
+      <!-- 赞赏横幅 - 底部 -->
+      <div class="tip-banner" @click="showTip = true">
+        <span class="tip-icon">🍵</span>
+        <span class="tip-text">觉得好用？请作者喝杯茶</span>
+        <span class="tip-arrow">›</span>
       </div>
+
       <TipModal v-model:show="showTip" />
     </div>
 
     <OracleLoading :show="showOracle" @complete="onOracleComplete" />
+    <QuotaModal v-model:show="showQuotaModal" @redeemed="onRedeemed" />
   </div>
 </template>
 
@@ -177,10 +210,13 @@ import { calculateTotalScore, wuxingMatchScore, meaningScore } from '../core/sco
 import { analyzeHomophone, getHomophoneSuggestions, getNamePinyin, generateHomophoneNames } from '../core/homophone.js'
 import { getCharWuxing } from '../data/kangxiStrokes.js'
 import { getCandidatesByWuxing } from '../data/nameChars.js'
+import { solarToLunar, lunarToSolar, formatLunar } from '../data/lunarCalendar.js'
 import ScoreRing from '../components/ScoreRing.vue'
 import TipModal from '../components/TipModal.vue'
 import OracleLoading from '../components/OracleLoading.vue'
 import CustomSelect from '../components/CustomSelect.vue'
+import QuotaModal from '../components/QuotaModal.vue'
+import { isPaidUser } from '../core/quota.js'
 
 const router = useRouter()
 const isPC = ref(window.innerWidth >= 768)
@@ -190,18 +226,22 @@ onUnmounted(() => window.removeEventListener('resize', onResize))
 
 const form = reactive({
   fullName: '', surnameLen: 1, surnameLenText: '', gender: '',
+  calendarType: 'solar',
   birthDate: '', birthTimeText: '',
   _year: null, _month: null, _day: null, _hour: null,
 })
 
 const showSurnameLen = ref(false)
 const showGender = ref(false)
+const showCalendarType = ref(false)
 const showDate = ref(false)
 const showTime = ref(false)
 const showTip = ref(false)
+const showQuotaModal = ref(false)
 const loading = ref(false)
 const showOracle = ref(false)
 const result = ref(null)
+const paid = ref(isPaidUser())
 
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: currentYear - 1940 + 1 }, (_, i) => ({ text: (currentYear - i) + '年', value: currentYear - i }))
@@ -225,6 +265,29 @@ function onDateConfirm({ selectedValues }) {
   form.birthDate = `${selectedValues[0]}年${selectedValues[1]}月${selectedValues[2]}日`
   showDate.value = false
 }
+
+// 日期转换提示
+const dateConversion = computed(() => {
+  if (!form._year || !form._month || !form._day) return ''
+  try {
+    if (form.calendarType === 'solar') {
+      const lunar = solarToLunar(form._year, form._month, form._day)
+      return '农历：' + formatLunar(lunar)
+    } else {
+      const solar = lunarToSolar(form._year, form._month, form._day)
+      return `新历：${solar.year}年${solar.month}月${solar.day}日`
+    }
+  } catch {
+    return ''
+  }
+})
+
+function getSolarDate() {
+  if (form.calendarType === 'solar') {
+    return { year: form._year, month: form._month, day: form._day }
+  }
+  return lunarToSolar(form._year, form._month, form._day)
+}
 function onTimeConfirm({ selectedValues }) {
   form._hour = selectedValues[0]
   const t = timeColumns.find(x => x.value === selectedValues[0])
@@ -243,10 +306,16 @@ const verdict = computed(() => {
   return '下 — 建议更换，趋吉避凶'
 })
 
+const PLACEHOLDER_DETAILS = [
+  '详细分析内容需要解锁后查看...',
+  '此处包含专业命理分析结果...',
+  '解锁后可查看完整解读与建议...',
+]
+
 const dimensions = computed(() => {
   if (!result.value) return []
   const r = result.value
-  return [
+  const full = [
     {
       key: 'wuxing', icon: '🔮', title: '五行契合', score: r.wuxingScore,
       desc: `八字五行：${Object.entries(r.bazi.wuxing).map(([k, v]) => k + v).join(' ')}`,
@@ -282,17 +351,59 @@ const dimensions = computed(() => {
       ] : ['此名字暂无经典诗词出处，不影响实际使用'],
     },
   ]
+  if (paid.value) return full
+  // 免费用户：保留标题、图标、分数、描述，details 替换为占位文本
+  return full.map(dim => ({ ...dim, details: PLACEHOLDER_DETAILS }))
+})
+
+// 谐音数据：免费用户用占位假数据
+const PLACEHOLDER_HOMO = {
+  positives: [{ desc: '谐音分析详情需解锁后查看...' }],
+  negatives: [{ desc: '负面谐音检测结果需解锁后查看...' }],
+  combinations: [],
+  suggestions: ['完整建议内容需解锁后查看...'],
+  homoAlternatives: [
+    { name: '王**', score: 88, pinyin: '***', reason: '解锁后查看', tags: ['解锁查看'] },
+    { name: '王**', score: 85, pinyin: '***', reason: '解锁后查看', tags: ['解锁查看'] },
+  ],
+}
+
+const homophoneData = computed(() => {
+  if (!result.value) return { positives: [], negatives: [], combinations: [], suggestions: [], homoAlternatives: [] }
+  if (paid.value) {
+    return {
+      positives: result.value.homophone.positives,
+      negatives: result.value.homophone.negatives,
+      combinations: result.value.homophone.combinations,
+      suggestions: result.value.suggestions,
+      homoAlternatives: result.value.homoAlternatives || [],
+    }
+  }
+  return PLACEHOLDER_HOMO
+})
+
+// 改名建议：免费用户用脱敏假名
+const alternativesData = computed(() => {
+  if (!result.value) return []
+  if (paid.value) return result.value.alternatives
+  // 显示数量一致但名字脱敏
+  return result.value.alternatives.map((alt, i) => ({
+    name: alt.name.charAt(0) + '✱✱',
+    score: alt.score,
+    tags: ['解锁查看详情'],
+  }))
 })
 
 let pendingResult = null
 
-function onSubmit() {
+async function onSubmit() {
   if (form.fullName.length < 2 || form.fullName.length > 4) {
     showToast('姓名请输入2-4个字'); return
   }
   if (form._hour === null || form._hour === undefined) {
     showToast('请选择出生时辰'); return
   }
+
   loading.value = true
   showOracle.value = true
 
@@ -301,7 +412,8 @@ function onSubmit() {
     const givenName = form.fullName.slice(form.surnameLen)
     if (!givenName) { showToast('名字部分不能为空'); loading.value = false; showOracle.value = false; return }
 
-    const bazi = analyzeBazi(form._year, form._month, form._day, form._hour)
+    const solar = getSolarDate()
+    const bazi = analyzeBazi(solar.year, solar.month, solar.day, form._hour)
     const wuge = calculateWuge(surname, givenName)
     const wugeScoreVal = wugeScore(wuge)
     const zodiacResult = analyzeZodiac(givenName, bazi.shengXiao)
@@ -352,9 +464,10 @@ function onOracleComplete() {
 
 function generateAlternatives(surname, bazi, gender) {
   const targets = bazi.lack.length > 0 ? bazi.lack : ['木', '水']
+  const genderKey = gender === '女' ? 'F' : 'M'
   const alts = []
   for (const wx of targets) {
-    const chars = getCandidatesByWuxing(wx)
+    const chars = getCandidatesByWuxing(wx).filter(c => !c.gender || c.gender === 'N' || c.gender === genderKey)
     for (const c1 of chars.slice(0, 8)) {
       for (const c2 of chars.slice(0, 8)) {
         if (c1.char === c2.char) continue
@@ -385,6 +498,11 @@ function goDetail(alt) {
 }
 
 function reset() { result.value = null }
+
+function onRedeemed() {
+  showQuotaModal.value = false
+  paid.value = isPaidUser()
+}
 </script>
 
 <style scoped>
@@ -459,7 +577,102 @@ function reset() { result.value = null }
 .alt-name { font-family: var(--font-title); font-size: 18px; color: var(--color-primary); letter-spacing: 2px; }
 .alt-tags { display: flex; gap: 4px; flex-basis: 100%; margin-top: 4px; }
 
-.tip-section { text-align: center; padding: 16px; color: var(--color-gold); cursor: pointer; font-size: 14px; }
+/* 赞赏横幅 */
+.tip-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, rgba(212,168,83,.1), rgba(196,26,26,.06));
+  border: 1px solid rgba(212,168,83,.2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.tip-banner:hover {
+  border-color: rgba(212,168,83,.4);
+  background: linear-gradient(135deg, rgba(212,168,83,.15), rgba(196,26,26,.08));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212,168,83,.12);
+}
+
+.tip-banner:active { transform: scale(0.98); }
+
+.tip-banner .tip-icon { font-size: 22px; flex-shrink: 0; }
+
+.tip-banner .tip-text {
+  flex: 1;
+  font-size: 14px;
+  color: var(--color-gold);
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.tip-banner .tip-arrow {
+  font-size: 18px;
+  color: var(--color-gold);
+  opacity: 0.5;
+  transition: opacity 0.2s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.tip-banner:hover .tip-arrow { opacity: 1; transform: translateX(3px); }
+
+/* 模糊效果 */
+.blurred-content {
+  filter: blur(5px);
+  user-select: none;
+  pointer-events: none;
+  position: relative;
+}
+
+/* 解锁横幅 */
+.unlock-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  margin-top: 16px;
+  cursor: pointer;
+  transition: all 0.25s;
+  border: 1px solid rgba(212,168,83,.25);
+  background: linear-gradient(135deg, rgba(212,168,83,.08), rgba(196,26,26,.04));
+}
+
+.unlock-banner:hover {
+  border-color: rgba(212,168,83,.5);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(212,168,83,.12);
+}
+
+.unlock-banner:active { transform: scale(0.98); }
+
+.unlock-banner-icon { font-size: 28px; flex-shrink: 0; }
+
+.unlock-banner-text { flex: 1; }
+
+.unlock-banner-text h3 {
+  font-size: 15px;
+  color: var(--color-primary);
+  margin-bottom: 4px;
+}
+
+.unlock-banner-text p {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.unlock-banner-arrow {
+  font-size: 20px;
+  color: var(--color-gold);
+  opacity: 0.5;
+  transition: opacity 0.2s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.unlock-banner:hover .unlock-banner-arrow { opacity: 1; transform: translateX(3px); }
 
 @media (min-width: 768px) {
   .back-btn { display: inline; }
@@ -468,5 +681,31 @@ function reset() { result.value = null }
   .form-card { padding: 32px; }
   .dimension-cards { display: grid; grid-template-columns: repeat(2, 1fr); }
   .alt-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* 历法切换 */
+.calendar-type-switch {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.radio-label input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+
+.date-conversion {
+  font-size: 12px;
+  color: var(--color-gold);
+  margin-top: 6px;
 }
 </style>

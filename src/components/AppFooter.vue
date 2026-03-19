@@ -24,25 +24,43 @@
     </div>
 
     <!-- 微信二维码弹窗 -->
-    <van-popup v-model:show="showWx" round position="bottom" :style="{ padding: '24px' }">
+    <van-popup v-model:show="showWx" round :position="isMobile ? 'bottom' : 'center'" :style="popupStyle" :close-on-click-overlay="true">
       <div class="wx-modal">
-        <h3>微信联系</h3>
+        <div class="wx-modal-header">
+          <h3>微信联系</h3>
+          <span class="wx-close" @click="showWx = false">&times;</span>
+        </div>
         <p class="wx-desc">扫码添加好友，一对一取名咨询</p>
         <div class="qr-wrap">
           <img :src="mineQr" alt="微信二维码" class="qr-img" />
         </div>
         <p class="wx-hint">长按或截图扫码添加</p>
-        <van-button block plain type="primary" @click="showWx = false">关闭</van-button>
+        <van-button v-if="isMobile" class="wx-close-btn" round plain type="primary" @click="showWx = false">关闭</van-button>
       </div>
     </van-popup>
   </footer>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import mineQr from '../assets/mine.jpg'
 
 const showWx = ref(false)
+
+// 检测是否移动端
+const isMobile = computed(() => window.innerWidth < 768)
+
+// 弹窗样式
+const popupStyle = computed(() => {
+  if (isMobile.value) {
+    return { padding: '24px' }
+  }
+  return {
+    padding: '32px',
+    width: '400px',
+    maxWidth: '90vw'
+  }
+})
 </script>
 
 <style scoped>
@@ -122,24 +140,51 @@ const showWx = ref(false)
 /* 弹窗 */
 .wx-modal {
   text-align: center;
+  position: relative;
+}
+
+.wx-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 6px;
 }
 
 .wx-modal h3 {
   font-size: 18px;
-  margin-bottom: 6px;
+  color: var(--color-primary);
+}
+
+.wx-close {
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #999;
+  cursor: pointer;
+  transition: color 0.2s;
+  line-height: 1;
+}
+
+.wx-close:hover {
   color: var(--color-primary);
 }
 
 .wx-desc {
   color: var(--color-text-secondary);
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   font-size: 14px;
 }
 
 .qr-wrap {
-  width: 200px;
-  height: 200px;
-  margin: 0 auto 12px;
+  width: 220px;
+  margin: 0 auto 16px;
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -147,14 +192,39 @@ const showWx = ref(false)
 
 .qr-img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
   display: block;
 }
 
 .wx-hint {
   font-size: 12px;
   color: #999;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.wx-close-btn {
+  min-width: 120px;
+}
+
+/* PC 端弹窗优化 */
+@media (min-width: 768px) {
+  .wx-modal h3 {
+    font-size: 20px;
+  }
+
+  .wx-desc {
+    font-size: 15px;
+    margin-bottom: 24px;
+  }
+
+  .qr-wrap {
+    width: 240px;
+    margin-bottom: 20px;
+  }
+
+  .wx-hint {
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
 }
 </style>

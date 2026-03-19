@@ -1,7 +1,7 @@
 <template>
   <div class="score-ring" :style="{ width: size + 'px', height: size + 'px' }">
     <svg :width="size" :height="size" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="42" fill="none" stroke="#f0e6d6" :stroke-width="strokeWidth" />
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.1)" :stroke-width="strokeWidth" />
       <circle
         cx="50" cy="50" r="42" fill="none"
         :stroke="color"
@@ -13,7 +13,7 @@
         style="transition: stroke-dashoffset 0.6s ease"
       />
     </svg>
-    <span class="score-text" :style="{ fontSize: size * 0.28 + 'px' }">{{ score }}</span>
+    <span class="score-text" :style="{ fontSize: size * 0.28 + 'px', color: color, textShadow: `0 0 10px ${color}88, 0 0 20px ${color}44` }">{{ score }}</span>
   </div>
 </template>
 
@@ -42,12 +42,14 @@ const color = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  filter: drop-shadow(0 0 8px rgba(212,168,83,0.3));
 }
 
 .score-text {
   position: absolute;
   font-weight: 700;
-  color: var(--color-primary);
+  color: #fff;
   font-family: var(--font-title);
+  text-shadow: 0 0 12px rgba(212,168,83,0.8), 0 0 24px rgba(212,168,83,0.4);
 }
 </style>

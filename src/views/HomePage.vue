@@ -1,5 +1,5 @@
 <template>
-  <div class="home-page" :class="{ entered }">
+  <div class="home-page" :class="{ entered, 'no-anim': animated }">
     <!-- 八卦背景 -->
     <div class="bg-layer">
       <div class="bagua-bg">
@@ -15,28 +15,32 @@
     <div class="container">
       <!-- Hero 紧凑 -->
       <header class="hero">
-        <div class="hero-symbol">☯</div>
+        <div class="hero-symbol" aria-hidden="true">☯</div>
         <h1 class="hero-title">
           <span v-for="(c, i) in '中文取名神器'" :key="i" class="t-char" :style="{ animationDelay: 0.2 + i * 0.08 + 's' }">{{ c }}</span>
         </h1>
         <p class="hero-sub">生辰八字 · 三才五格 · 诗词典故 · 全维度智能取名</p>
+        <p class="hero-desc">专业的中文起名工具，结合传统文化与现代算法，为宝宝、成人、公司提供吉祥好名</p>
       </header>
 
       <!-- 场景入口 -->
-      <section class="scene-grid">
-        <div
-          v-for="(item, idx) in scenes"
-          :key="item.key"
-          class="scene-card"
-          :style="{ animationDelay: 0.8 + idx * 0.08 + 's' }"
-          @click="item.key === 'score' ? $router.push('/score') : $router.push(`/form/${item.key}`)"
-        >
-          <span class="sc-icon">{{ item.icon }}</span>
-          <div class="sc-info">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.desc }}</p>
+      <section class="scene-section">
+        <h2 class="section-title scene-title" :style="{ animationDelay: '0.75s' }">起名服务</h2>
+        <div class="scene-grid">
+          <div
+            v-for="(item, idx) in scenes"
+            :key="item.key"
+            class="scene-card"
+            :style="{ animationDelay: 0.8 + idx * 0.08 + 's' }"
+            @click="item.key === 'score' ? $router.push('/score') : $router.push(`/form/${item.key}`)"
+          >
+            <span class="sc-icon">{{ item.icon }}</span>
+            <div class="sc-info">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.desc }}</p>
+            </div>
+            <span class="sc-arrow">›</span>
           </div>
-          <span class="sc-arrow">›</span>
         </div>
       </section>
 
@@ -68,7 +72,20 @@
 import { ref, onMounted } from 'vue'
 
 const entered = ref(false)
-onMounted(() => requestAnimationFrame(() => { entered.value = true }))
+const animated = ref(false)
+
+onMounted(() => {
+  const key = 'cname_home_animated'
+  if (sessionStorage.getItem(key)) {
+    // 非首次：跳过动画，直接显示
+    entered.value = true
+    animated.value = true
+  } else {
+    // 首次：播放动画
+    requestAnimationFrame(() => { entered.value = true })
+    sessionStorage.setItem(key, '1')
+  }
+})
 
 const scenes = [
   { key: 'baby', icon: '👒', title: '新生儿取名', desc: '八字五行分析，取吉名' },
@@ -185,17 +202,30 @@ const features = [
 
 .entered .hero-sub { animation: fadeUp 0.4s ease 0.7s forwards; }
 
+.hero-desc {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-top: 8px;
+  opacity: 0;
+  line-height: 1.6;
+}
+
+.entered .hero-desc { animation: fadeUp 0.4s ease 0.75s forwards; }
+
 @keyframes fadeUp {
   0% { opacity: 0; transform: translateY(6px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+
+/* ===== Scene Section ===== */
+.scene-section { margin-bottom: 28px; }
+.scene-title { margin-bottom: 12px; }
 
 /* ===== Scene Grid ===== */
 .scene-grid {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 28px;
 }
 
 .scene-card {
@@ -352,4 +382,16 @@ const features = [
   .feature-card { padding: 8px 10px; }
   .section-title { font-size: 14px; margin-bottom: 8px; }
 }
+
+/* ===== 跳过入场动画 ===== */
+.no-anim .hero-symbol {
+  opacity: 1;
+  animation: baguaGlow 4s ease-in-out infinite !important;
+}
+.no-anim .t-char { opacity: 1; animation: none !important; }
+.no-anim .hero-sub,
+.no-anim .hero-desc { opacity: 1; animation: none !important; }
+.no-anim .section-title { opacity: 1; animation: none !important; }
+.no-anim .scene-card { opacity: 1; animation: none !important; }
+.no-anim .feature-card { opacity: 1; animation: none !important; }
 </style>

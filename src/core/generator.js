@@ -10,6 +10,16 @@ import { getCandidatesByWuxing, getAllCandidates } from '../data/nameChars.js'
 import { getCharWuxing } from '../data/kangxiStrokes.js'
 import { getAllNameWords } from '../data/poems.js'
 
+// Fisher-Yates 洗牌
+function shuffle(arr) {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
 /**
  * 生成名字推荐列表
  * @param {object} params - { scene, surname, gender, year, month, day, hour, nameLength, industry, style, usage }
@@ -44,23 +54,27 @@ function generateBabyNames({ surname, gender, year, month, day, hour, nameLength
   const baziResult = analyzeBazi(year, month, day, hour)
   const { lack, wuxing, shengXiao } = baziResult
 
+  // 性别过滤：匹配对应性别或中性字
+  const genderKey = gender === '女' ? 'F' : 'M'
+  const filterByGender = (list) => list.filter(c => !c.gender || c.gender === 'N' || c.gender === genderKey)
+
   // 候选字池
   let candidates = []
 
   // 优先从缺失五行中选字
   if (lack.length > 0) {
     for (const wx of lack) {
-      candidates.push(...getCandidatesByWuxing(wx))
+      candidates.push(...filterByGender(getCandidatesByWuxing(wx)))
     }
   }
 
   // 补充其他五行的字
   if (candidates.length < 50) {
-    candidates.push(...getAllCandidates())
+    candidates.push(...filterByGender(getAllCandidates()))
   }
 
-  // 去重
-  candidates = [...new Map(candidates.map(c => [c.char, c])).values()]
+  // 去重后打乱顺序
+  candidates = shuffle([...new Map(candidates.map(c => [c.char, c])).values()])
 
   // 生成名字组合
   const results = []
@@ -88,8 +102,8 @@ function generateBabyNames({ surname, gender, year, month, day, hour, nameLength
 
   if (targetLength === 2 || targetLength === 0) {
     // 双字名
-    // 先尝试诗词组合
-    const poemWords = getAllNameWords()
+    // 先尝试诗词组合（打乱顺序）
+    const poemWords = shuffle(getAllNameWords())
     for (const word of poemWords.slice(0, 50)) {
       if (word.length === 2) {
         const givenName = word
@@ -216,8 +230,7 @@ function evaluateName({ surname, givenName, fullName, baziResult, charInfo }) {
  * 公司/店铺起名生成
  */
 function generateCompanyNames({ industry, style, nameLength }) {
-  // 简化实现：从候选字中随机组合
-  const allCandidates = getAllCandidates()
+  const allCandidates = shuffle(getAllCandidates())
   const results = []
 
   const targetLen = nameLength === '两个字' ? 2 : nameLength === '三个字' ? 3 : nameLength === '四个字' ? 4 : 2
@@ -247,7 +260,7 @@ function generateCompanyNames({ industry, style, nameLength }) {
  * 网名/笔名生成
  */
 function generateNicknames({ style, usage }) {
-  const poemWords = getAllNameWords()
+  const poemWords = shuffle(getAllNameWords())
   const results = []
 
   for (const word of poemWords.slice(0, 30)) {

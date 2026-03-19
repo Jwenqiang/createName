@@ -21,11 +21,22 @@
             </div>
             <div class="form-group form-group-wide">
               <label>出生日期</label>
+              <div class="calendar-type-switch">
+                <label class="radio-label">
+                  <input type="radio" v-model="form.calendarType" value="solar" />
+                  <span>新历</span>
+                </label>
+                <label class="radio-label">
+                  <input type="radio" v-model="form.calendarType" value="lunar" />
+                  <span>农历</span>
+                </label>
+              </div>
               <div class="date-selects">
                 <CustomSelect v-model="form._year" :options="yearOptions" placeholder="年" />
                 <CustomSelect v-model="form._month" :options="monthOptions" placeholder="月" />
                 <CustomSelect v-model="form._day" :options="dayOptions" placeholder="日" />
               </div>
+              <p v-if="dateConversion" class="date-conversion">{{ dateConversion }}</p>
             </div>
             <div class="form-group">
               <label>出生时辰</label>
@@ -53,10 +64,16 @@
               <van-picker :columns="genderColumns" @confirm="({selectedValues}) => { form.gender = selectedValues[0]; showGender = false }" @cancel="showGender = false" />
             </van-popup>
 
+            <van-field v-model="form.calendarType" is-link readonly label="历法" :placeholder="form.calendarType === 'lunar' ? '农历' : '新历'" @click="showCalendarType = true" />
+            <van-popup v-model:show="showCalendarType" position="bottom" round>
+              <van-picker :columns="calendarTypeColumns" @confirm="({selectedValues}) => { form.calendarType = selectedValues[0]; showCalendarType = false }" @cancel="showCalendarType = false" />
+            </van-popup>
+
             <van-field v-model="form.birthDate" is-link readonly label="出生日期" :placeholder="form.birthDate || '请选择'" @click="showDate = true" />
             <van-popup v-model:show="showDate" position="bottom" round>
               <van-date-picker @confirm="onDateConfirm" @cancel="showDate = false" :min-date="new Date(1940, 0, 1)" :max-date="new Date()" />
             </van-popup>
+            <van-field v-if="dateConversion" :model-value="dateConversion" label="对应日期" readonly />
 
             <van-field v-model="form.birthTime" is-link readonly label="出生时辰" :placeholder="form.birthTime || '请选择'" @click="showTime = true" />
             <van-popup v-model:show="showTime" position="bottom" round>
@@ -180,6 +197,7 @@ import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import { analyzeBazi } from '../core/bazi.js'
 import { generateNames } from '../core/generator.js'
+import { solarToLunar, lunarToSolar, formatLunar } from '../data/lunarCalendar.js'
 import OracleLoading from '../components/OracleLoading.vue'
 import CustomSelect from '../components/CustomSelect.vue'
 
@@ -202,6 +220,7 @@ const sceneTitle = computed(() => ({
 const form = reactive({
   surname: '',
   gender: '',
+  calendarType: 'solar',
   birthDate: '',
   birthTime: '',
   nameLength: '',
@@ -215,6 +234,7 @@ const form = reactive({
 })
 
 const showGender = ref(false)
+const showCalendarType = ref(false)
 const showDate = ref(false)
 const showTime = ref(false)
 const showLength = ref(false)
@@ -281,6 +301,7 @@ const timeOptions = [
 
 // Vant Picker columns
 const genderColumns = [{ text: '男', value: '男' }, { text: '女', value: '女' }]
+const calendarTypeColumns = [{ text: '新历', value: 'solar' }, { text: '农历', value: 'lunar' }]
 const nameLengthColumns = [{ text: '单字名', value: '单字名' }, { text: '双字名', value: '双字名' }, { text: '都可以', value: '都可以' }]
 const companyStyleColumns = [{ text: '大气稳重', value: '大气稳重' }, { text: '文艺清新', value: '文艺清新' }, { text: '时尚潮流', value: '时尚潮流' }, { text: '传统古典', value: '传统古典' }]
 const companyLengthColumns = [{ text: '两个字', value: '两个字' }, { text: '三个字', value: '三个字' }, { text: '四个字', value: '四个字' }, { text: '都可以', value: '都可以' }]
@@ -295,6 +316,30 @@ function onDateConfirm({ selectedValues }) {
   showDate.value = false
 }
 
+// 日期转换提示：新历显示农历，农历显示新历
+const dateConversion = computed(() => {
+  if (!form._year || !form._month || !form._day) return ''
+  try {
+    if (form.calendarType === 'solar') {
+      const lunar = solarToLunar(form._year, form._month, form._day)
+      return '农历：' + formatLunar(lunar)
+    } else {
+      const solar = lunarToSolar(form._year, form._month, form._day)
+      return `新历：${solar.year}年${solar.month}月${solar.day}日`
+    }
+  } catch {
+    return ''
+  }
+})
+
+// 获取实际公历日期（传给 bazi 的始终是公历）
+function getSolarDate() {
+  if (form.calendarType === 'solar') {
+    return { year: form._year, month: form._month, day: form._day }
+  }
+  return lunarToSolar(form._year, form._month, form._day)
+}
+
 function onTimeConfirm({ selectedValues }) {
   const hourValue = selectedValues[0]
   form._hour = hourValue
@@ -306,7 +351,8 @@ function onTimeConfirm({ selectedValues }) {
 const baziPreview = computed(() => {
   if (!form._year || !form._month || !form._day || form._hour === null || form._hour === undefined) return null
   try {
-    return analyzeBazi(form._year, form._month, form._day, form._hour)
+    const solar = getSolarDate()
+    return analyzeBazi(solar.year, solar.month, solar.day, form._hour)
   } catch {
     return null
   }
@@ -316,13 +362,14 @@ async function onSubmit() {
   loading.value = true
   showOracle.value = true
   try {
+    const solar = getSolarDate()
     const results = generateNames({
       scene: props.scene,
       surname: form.surname,
       gender: form.gender,
-      year: form._year,
-      month: form._month,
-      day: form._day,
+      year: solar.year,
+      month: solar.month,
+      day: solar.day,
       hour: form._hour,
       nameLength: form.nameLength,
       industry: form.industry,
@@ -551,5 +598,31 @@ function onOracleComplete() {
     max-width: 600px;
     margin: 16px auto 0;
   }
+}
+
+/* 历法切换 */
+.calendar-type-switch {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.radio-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.radio-label input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+
+.date-conversion {
+  font-size: 12px;
+  color: var(--color-gold);
+  margin-top: 6px;
 }
 </style>

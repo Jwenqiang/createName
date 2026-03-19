@@ -122,3 +122,47 @@ export function yearGanZhi(year) {
 export function getShengXiao(year) {
   return SHENG_XIAO[(year - 4) % 12]
 }
+
+// 农历月份中文
+const LUNAR_MONTH_NAME = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊']
+const LUNAR_DAY_NAME = [
+  '初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+  '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+  '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十',
+]
+
+/**
+ * 格式化农历日期为中文字符串
+ */
+export function formatLunar(lunar) {
+  const mName = (lunar.isLeap ? '闰' : '') + LUNAR_MONTH_NAME[lunar.month - 1] + '月'
+  const dName = LUNAR_DAY_NAME[lunar.day - 1]
+  return `${yearGanZhi(lunar.year)}年 ${mName}${dName}`
+}
+
+/**
+ * 农历转公历
+ */
+export function lunarToSolar(year, month, day, isLeap = false) {
+  // 从 1900 年正月初一（公历 1900-01-31）开始累加天数
+  let offset = 0
+  for (let y = 1900; y < year; y++) {
+    offset += yearDays(y)
+  }
+  const leap = leapMonth(year)
+  for (let m = 1; m < month; m++) {
+    // 如果该年有闰月且闰月在当前月之前，需要加上闰月天数
+    if (leap > 0 && m === leap) {
+      offset += leapDays(year)
+    }
+    offset += monthDays(year, m)
+  }
+  // 如果选的是闰月，还要加上正常月的天数
+  if (isLeap && leap === month) {
+    offset += monthDays(year, month)
+  }
+  offset += day - 1
+
+  const date = new Date(LUNAR_BASE.getTime() + offset * 86400000)
+  return { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() }
+}

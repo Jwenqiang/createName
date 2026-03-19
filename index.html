@@ -1,13 +1,99 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>中文取名神器</title>
+    <title>中文取名神器 - 宝宝起名_生辰八字取名_五行起名_诗经楚辞取名</title>
+    <meta name="description" content="中文取名神器，基于生辰八字、三才五格、五行分析、诗经楚辞智能起名。提供新生儿宝宝取名、成人改名、公司起名、姓名测评打分等服务，结合八字五行、生肖宜忌、唐诗宋词，为您取一个吉祥好名字。" />
+    <meta name="keywords" content="取名,起名,宝宝取名,新生儿起名,生辰八字取名,五行起名,诗经取名,楚辞取名,唐诗起名,宋词起名,姓名测评,姓名打分,三才五格,公司起名,店铺取名,成人改名,免费取名,在线起名,中文名字,好名字" />
+    <meta name="author" content="中文取名神器" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://your-domain.com/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="中文取名神器 - 生辰八字智能起名" />
+    <meta property="og:description" content="基于生辰八字、三才五格、五行分析、诗经楚辞智能起名。新生儿取名、成人改名、公司起名、姓名测评一站搞定。" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="中文取名神器" />
+
+    <!-- 结构化数据 -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "中文取名神器",
+      "description": "基于生辰八字、三才五格、五行分析、诗经楚辞的智能中文起名工具",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "CNY"
+      },
+      "featureList": ["生辰八字取名", "三才五格分析", "五行起名", "诗经楚辞取名", "姓名测评打分", "生肖宜忌分析"]
+    }
+    </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- 加载占位，Vue 挂载后自动替换 -->
+      <div id="app-loading">
+        <style>
+          #app-loading {
+            position: fixed; inset: 0; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: linear-gradient(160deg, #1a0e0e 0%, #2a1a1a 50%, #1a0e0e 100%);
+          }
+          #app-loading .loader-wrap {
+            position: relative;
+            width: 140px; height: 140px;
+            display: flex; align-items: center; justify-content: center;
+          }
+          #app-loading .ring {
+            position: absolute; border-radius: 50%;
+            inset: 0;
+            border: 1px solid rgba(212,168,83,.15);
+            animation: l-spin 8s linear infinite;
+          }
+          #app-loading .ring-inner {
+            position: absolute; border-radius: 50%;
+            inset: 18px;
+            border: 1px dashed rgba(196,26,26,.12);
+            animation: l-spin 5s linear infinite reverse;
+          }
+          #app-loading .symbol {
+            position: relative; z-index: 1;
+            font-size: 48px; color: #d4a853;
+            animation: l-spin 3s linear infinite, l-glow 2.5s ease-in-out infinite;
+          }
+          #app-loading .text {
+            margin-top: 24px;
+            font-size: 13px; letter-spacing: 6px;
+            color: rgba(212,168,83,.5);
+            animation: l-fade 1.5s ease-in-out infinite;
+            font-family: 'Noto Serif SC', serif;
+          }
+          #app-loading .dots::after {
+            content: ''; animation: l-dots 1.5s steps(3,end) infinite;
+          }
+          @keyframes l-spin { to { transform: rotate(360deg); } }
+          @keyframes l-glow {
+            0%,100% { text-shadow: 0 0 16px rgba(212,168,83,.3); }
+            50% { text-shadow: 0 0 32px rgba(212,168,83,.6), 0 0 48px rgba(196,26,26,.12); }
+          }
+          @keyframes l-fade { 0%,100% { opacity: .4; } 50% { opacity: .9; } }
+          @keyframes l-dots { 0% { content: ''; } 33% { content: '.'; } 66% { content: '..'; } 100% { content: '...'; } }
+        </style>
+        <div class="loader-wrap">
+          <div class="ring"></div>
+          <div class="ring-inner"></div>
+          <div class="symbol">☯</div>
+        </div>
+        <div class="text">加载中<span class="dots"></span></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

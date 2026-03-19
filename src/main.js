@@ -8,4 +8,16 @@ import './styles/global.css'
 
 const app = createApp(App)
 app.use(router)
-app.mount('#app')
+
+// 最少展示 800ms 加载动画，避免闪烁
+const minDelay = new Promise(r => setTimeout(r, 800))
+const loadingEl = document.getElementById('app-loading')
+
+minDelay.then(() => {
+  if (loadingEl) {
+    loadingEl.style.transition = 'opacity 0.4s ease'
+    loadingEl.style.opacity = '0'
+    loadingEl.addEventListener('transitionend', () => loadingEl.remove(), { once: true })
+  }
+  app.mount('#app')
+})
